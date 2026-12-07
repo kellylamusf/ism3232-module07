@@ -1,6 +1,7 @@
 # ISM3232 Capstone Project: LA Nail Supply Support Agent
 
-[![Demo video](https://www.youtube.com/watch?v=Vm_G-pO6zs4&feature=youtu.be)]
+[![Demo video](https://www.youtube.com/watch?v=Vm_G-pO6zs4&feature=youtu.be)] 
+https://www.youtube.com/watch?v=Vm_G-pO6zs4
 
 ## What it does 
 - Kem is a support bot for LA Nail Supply, a nail salon salon supply store that holds special orders for in store pickup. Customers are able to use the chat tab to check an order, see what products are in stock, and able to ask for a new pickup date. The Staffs uses the Staff tab to approve or reject date changes, and restock products.
