@@ -1,5 +1,5 @@
 import database
-from agent import SupportChatbot
+from agent import SupportChatbot, HANDOFF_REPLY
 from fake_model import FakeModel
 from keyword_model import KeywordModel
 from tools import NailSupplyTools
@@ -48,3 +48,22 @@ def test_keyword_model_looks_up_an_order(tmp_path):
     bot = make_bot(tmp_path, KeywordModel())
     reply = bot.respond("Where is order S100?")
     assert reply == "Order S100 is arrived, pickup date 2026-11-20."
+
+def test_handoff_word_never_reaches_the_model(tmp_path):
+    model = FakeModel([{"text": "Wholesale is 50% off."}])
+    bot = make_bot(tmp_path, model)
+    reply = bot.respond("Can I get wholesale pricing?")
+    assert reply == HANDOFF_REPLY
+    assert model.calls == 0
+    saved = [message["content"] for message in bot.history]
+    assert saved == ["(message not saved)", HANDOFF_REPLY]
+
+
+def test_a_card_number_never_reaches_the_model(tmp_path):
+    model = FakeModel([{"text": "Thanks for the number."}])
+    bot = make_bot(tmp_path, model)
+    reply = bot.respond("My number is 4111 1111 1111 1111")
+    assert reply == HANDOFF_REPLY
+    assert model.calls == 0
+    saved = [message["content"] for message in bot.history]
+    assert saved == ["(message not saved)", HANDOFF_REPLY]

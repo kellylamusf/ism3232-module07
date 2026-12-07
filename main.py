@@ -15,7 +15,7 @@ from tools import NailSupplyTools
 
 create_tables(DB_FILE)
 bot = SupportChatbot(
-    "Sunny", INSTRUCTIONS, NailSupplyTools(DB_FILE), OllamaModel(MODEL_NAME)
+    "Kem", INSTRUCTIONS, NailSupplyTools(DB_FILE), OllamaModel(MODEL_NAME)
 )
 
 print("Type a message, or type quit to stop.")

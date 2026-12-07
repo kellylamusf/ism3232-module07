@@ -2,7 +2,8 @@
 # Author: Kelly Lam
 
 HANDOFF_WORDS = ["payment", "card", "wholesale", "allergic", "reaction"]
-MAX_TOOL_ROUNDS = 3
+HANDOFF_REPLY = "I'm passing you to a human agent who can help you with that."
+MAX_STEPS = 3
 
 
 class SupportChatbot:
@@ -17,11 +18,37 @@ class SupportChatbot:
         self.history = []
 
     def respond(self, user_message):
-        """Record the user's message, choose a reply, record it, and return it."""
+        """Answer one message. Handoff words never reach the model."""
+        if self.needs_human(user_message):
+            # The customer's words are never kept or sent to the model.
+            self.history.append({"role": "user", "content": "(message not saved)"})
+            self.history.append({"role": "assistant", "content": HANDOFF_REPLY})
+            return HANDOFF_REPLY
         self.history.append({"role": "user", "content": user_message})
-        reply = self.choose_reply(user_message)
-        self.history.append({"role": "assistant", "content": reply})
-        return reply
+        for step in range(MAX_STEPS):
+            decision = self.model.decide(
+                self.instructions, self.history, self.tools.tool_list()
+            )
+            if decision is None:
+                return "Sorry, I can't answer right now. Please ask our staff."
+            if "tool" in decision:
+                arguments = decision.get("arguments")
+                if not isinstance(arguments, dict):
+                    arguments = {}
+                result = self.tools.run(decision["tool"], arguments, self.history)
+                self.history.append(
+                    {
+                        "role": "tool",
+                        "tool_name": decision["tool"],
+                        "arguments": arguments,
+                        "content": result,
+                    }
+                )
+            else:
+                self.history.append({"role": "assistant", "content": decision["text"]})
+                return decision["text"]
+        return "Sorry, I couldn't finish that. Please ask our staff."
+        
 
     def choose_reply(self, user_message):
         """Pass payment questions to a person. Send everything else to the model."""
@@ -29,17 +56,21 @@ class SupportChatbot:
             return "I can't help with that here. I'm passing you to a human agent."
         return self.model_reply()
 
-    def needs_human(self, text):
-        """Return True if the message is about something a person must handle."""
-        for word in HANDOFF_WORDS:
-            if word in text:
+    def needs_human(self, message):
+        """Return True if the message message has a handoff word or it has a card number in it."""
+        digits = [letter for letter in message if letter.isdigit()]
+        if len(digits) >= 13:
+            return True
+        for word in message.lower().split():
+            word = word.strip("?.!,#")
+            if word in HANDOFF_WORDS or word.rstrip("s") in HANDOFF_WORDS:
                 return True
         return False
 
     def model_reply(self):
         """Ask the model. Run each tool it asks for, then ask again, up to a limit."""
         rounds = 0
-        while rounds < MAX_TOOL_ROUNDS:
+        while rounds < MAX_STEPS:
             tool_list = self.tools.tool_list()
             decision = self.model.decide(self.instructions, self.history, tool_list)
             if decision is None:

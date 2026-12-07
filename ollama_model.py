@@ -14,9 +14,8 @@ class OllamaModel:
         self.model_name = model_name
 
     def reply(self, instructions, history):
-        """Send the instructions and the conversation to the model. Return its reply."""
-        messages = [{"role": "system", "content": instructions}]
-        messages = messages + history
+        """Ask the model a simple question, with no tools. Return its text, or None."""
+        messages = [{"role": "system", "content": instructions}] + history
         try:
             response = chat(model=self.model_name, messages=messages)
         except ConnectionError:
@@ -46,9 +45,10 @@ class OllamaModel:
 
     def tool_messages(self, message):
         """Turn one tool entry into the two messages Ollama expects."""
-        name = message["tool_name"]
-        request = {"function": {"name": name, "arguments": message["arguments"]}}
         return [
-            {"role": "assistant", "content": "", "tool_calls": [request]},
-            {"role": "tool", "tool_name": name, "content": message["content"]},
+            {
+                "role": "tool", 
+                "content": message["content"],
+                "tool_name": message.get("tool_name", ""),
+            }
         ]
